@@ -29,7 +29,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds := []tea.Cmd{tickCmd()}
 		if m.tickCounter%4 == 0 {
 			for i, path := range m.repoPaths {
-				cmds = append(cmds, refreshRepoCmd(i, path, m.repoLinearIssues[i]))
+				cmds = append(cmds, refreshRepoCmd(i, path, m.repoLinearIssues[i], m.agentCommand))
 			}
 		}
 		if m.tickCounter%240 == 0 {
@@ -88,7 +88,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.repoLinearIssues[msg.repoIdx] = msg.issues
-		return m, refreshRepoCmd(msg.repoIdx, m.repoPaths[msg.repoIdx], msg.issues)
+		return m, refreshRepoCmd(msg.repoIdx, m.repoPaths[msg.repoIdx], msg.issues, m.agentCommand)
 
 	case agentLaunchBackgroundMsg:
 		if msg.err != nil {
@@ -113,7 +113,7 @@ func (m Model) handleCreateContextResult(msg createContextResultMsg) (tea.Model,
 	m.pendingCursorPath = msg.worktreePath
 
 	cfg := m.repoConfigs[msg.repoIdx]
-	refreshCmd := refreshRepoCmd(msg.repoIdx, m.repoPaths[msg.repoIdx], m.repoLinearIssues[msg.repoIdx])
+	refreshCmd := refreshRepoCmd(msg.repoIdx, m.repoPaths[msg.repoIdx], m.repoLinearIssues[msg.repoIdx], m.agentCommand)
 	baseCommand := agent.PreferredCommand(m.agentCommand)
 	launchCommand := baseCommand
 	for _, issue := range m.repoLinearIssues[msg.repoIdx] {
@@ -145,7 +145,7 @@ func (m Model) handleSetupCommandResult(msg setupCommandResultMsg) (tea.Model, t
 	} else {
 		m.appendOutput(styleStatus.Render("✓ Setup complete"))
 	}
-	return m, refreshRepoCmd(msg.repoIdx, m.repoPaths[msg.repoIdx], m.repoLinearIssues[msg.repoIdx])
+	return m, refreshRepoCmd(msg.repoIdx, m.repoPaths[msg.repoIdx], m.repoLinearIssues[msg.repoIdx], m.agentCommand)
 }
 
 func (m Model) handleDeleteContextResult(msg deleteContextResultMsg) (tea.Model, tea.Cmd) {

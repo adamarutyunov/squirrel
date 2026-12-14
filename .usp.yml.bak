@@ -1,0 +1,44 @@
+llm:
+  provider: anthropic
+  model: claude-sonnet-4-5
+profiles:
+  default:
+    targets:
+      - x-main
+      - linkedin-me
+      - reddit-release
+      - telegram-channel
+      - aegea-blog
+      - bluesky-main
+      - mastodon-main
+      - discord-main
+      - threads-main
+targets:
+  x-main:
+    platform: x
+    account: main
+  linkedin-me:
+    platform: linkedin
+    account: me
+  reddit-release:
+    platform: reddit
+    account: main
+    subreddit: reddit_api_test
+  telegram-channel:
+    platform: telegram
+    account: main
+  aegea-blog:
+    platform: aegea
+    account: main
+  bluesky-main:
+    platform: bluesky
+    account: main
+  mastodon-main:
+    platform: mastodon
+    account: main
+  discord-main:
+    platform: discord
+    account: main
+  threads-main:
+    platform: threads
+    account: main

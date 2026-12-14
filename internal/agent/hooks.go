@@ -5,42 +5,96 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 type HookInput struct {
-	HookEventName string `json:"hook_event_name"`
-	SessionID     string `json:"session_id"`
-	Cwd           string `json:"cwd"`
+	HookEventName    string `json:"hook_event_name"`
+	SessionID        string `json:"session_id"`
+	Cwd              string `json:"cwd"`
+	NotificationType string `json:"notification_type"`
 }
 
 func HandleHook(reader io.Reader) error {
-	var hookInput HookInput
-	if err := json.NewDecoder(reader).Decode(&hookInput); err != nil {
+	rawPayload, err := io.ReadAll(reader)
+	if err != nil {
+		logHook("read-error", "", "", err.Error())
 		return err
 	}
+
+	var hookInput HookInput
+	if err := json.Unmarshal(rawPayload, &hookInput); err != nil {
+		logHook("parse-error", "", "", err.Error()+" raw="+string(rawPayload))
+		return err
+	}
+
 	if hookInput.Cwd == "" {
+		logHook(hookInput.HookEventName, "", hookInput.NotificationType, "missing-cwd")
 		return fmt.Errorf("hook payload missing cwd")
 	}
+
+	contextPath := resolveWorktreeRoot(hookInput.Cwd)
+	extra := ""
+	if contextPath != hookInput.Cwd {
+		extra = "resolved=" + contextPath
+	}
+	logHook(hookInput.HookEventName, hookInput.Cwd, hookInput.NotificationType, extra)
 
 	switch hookInput.HookEventName {
 	case "SessionStart":
 		if hookInput.SessionID != "" {
-			if err := WriteSessionID(hookInput.Cwd, hookInput.SessionID); err != nil {
+			if err := WriteSessionID(contextPath, hookInput.SessionID); err != nil {
 				return err
 			}
 		}
-		return WriteStatus(hookInput.Cwd, StatusIdle)
+		return WriteStatus(contextPath, StatusIdle)
 	case "UserPromptSubmit":
-		return WriteStatus(hookInput.Cwd, StatusThinking)
+		return WriteStatus(contextPath, StatusThinking)
 	case "Stop", "StopFailure", "SessionEnd":
-		return WriteStatus(hookInput.Cwd, StatusIdle)
+		return WriteStatus(contextPath, StatusIdle)
 	case "Notification":
-		return WriteStatus(hookInput.Cwd, StatusDone)
+		return WriteStatus(contextPath, StatusDone)
 	default:
 		return nil
 	}
+}
+
+func resolveWorktreeRoot(cwd string) string {
+	cmd := exec.Command("git", "-C", cwd, "rev-parse", "--show-toplevel")
+	output, err := cmd.Output()
+	if err != nil {
+		return cwd
+	}
+	resolved := strings.TrimSpace(string(output))
+	if resolved == "" {
+		return cwd
+	}
+	return resolved
+}
+
+func logHook(event, cwd, notificationType, extra string) {
+	homeDirectory, err := os.UserHomeDir()
+	if err != nil {
+		return
+	}
+	logPath := filepath.Join(homeDirectory, ".config", "squirrel", "hooks.log")
+	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
+		return
+	}
+	file, err := os.OpenFile(logPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	timestamp := time.Now().UTC().Format(time.RFC3339Nano)
+	line := fmt.Sprintf("%s\tevent=%q\tcwd=%q\tnotif=%q", timestamp, event, cwd, notificationType)
+	if extra != "" {
+		line += "\textra=" + extra
+	}
+	fmt.Fprintln(file, line)
 }
 
 func HookCommand(executablePath string) string {

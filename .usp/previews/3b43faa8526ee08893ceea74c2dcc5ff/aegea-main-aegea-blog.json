@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "source": {
+    "inputPath": "/Users/adam/Desktop/ /test.md"
+  },
+  "target": {
+    "id": "aegea-blog",
+    "platform": "aegea",
+    "account": "main"
+  },
+  "plan": {
+    "title": "This is a test post.",
+    "units": [
+      {
+        "text": "This is a test post.",
+        "mediaRefs": []
+      }
+    ]
+  }
+}

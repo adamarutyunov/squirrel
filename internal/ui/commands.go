@@ -22,11 +22,23 @@ func tickCmd() tea.Cmd {
 	return tea.Tick(500*time.Millisecond, func(t time.Time) tea.Msg { return tickMsg(t) })
 }
 
-func refreshRepoCmd(repoIdx int, repoPath string, linearIssues map[string]linear.Issue) tea.Cmd {
+func refreshRepoCmd(repoIdx int, repoPath string, linearIssues map[string]linear.Issue, agentCommand string) tea.Cmd {
 	return func() tea.Msg {
 		contexts, err := workspace.ListContexts(repoPath, linearIssues)
 		if err != nil {
 			return nil
+		}
+		resolvedCommand := agent.PreferredCommand(agentCommand)
+		for i := range contexts {
+			if contexts[i].AgentStatus != agent.StatusThinking {
+				continue
+			}
+			if agent.SessionExists(contexts[i].Path, resolvedCommand) {
+				continue
+			}
+			if err := agent.WriteStatus(contexts[i].Path, agent.StatusIdle); err == nil {
+				contexts[i].AgentStatus = agent.StatusIdle
+			}
 		}
 		return refreshMsg{repoIdx: repoIdx, contexts: contexts}
 	}

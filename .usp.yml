@@ -1,0 +1,53 @@
+llm:
+  provider: anthropic
+  model: claude-sonnet-4-5
+profiles:
+  default:
+    targets:
+      - x/main/default
+      - linkedin/me/default
+      - reddit/main/default
+      - telegram/main/default
+      - aegea/main/default
+      - bluesky/main/default
+      - mastodon/main/default
+      - discord/main/default
+      - threads/main/default
+accounts:
+  x:
+    main:
+      targets:
+        default: {}
+  linkedin:
+    me:
+      targets:
+        default: {}
+  reddit:
+    main:
+      targets:
+        default:
+          subreddit: reddit_api_test
+  telegram:
+    main:
+      targets:
+        default: {}
+  aegea:
+    main:
+      targets:
+        default: {}
+  bluesky:
+    main:
+      targets:
+        default: {}
+  mastodon:
+    main:
+      targets:
+        default: {}
+  discord:
+    main:
+      targets:
+        default: {}
+  threads:
+    main:
+      targets:
+        default: {}
